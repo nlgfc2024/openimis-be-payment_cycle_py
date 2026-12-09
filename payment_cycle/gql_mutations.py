@@ -17,6 +17,7 @@ class CreatePaymentCycleInput(OpenIMISMutation.Input):
         SUSPENDED = PaymentCycle.PaymentCycleStatus.SUSPENDED
 
     code = graphene.String(required=False)
+    name = graphene.String(required=False)
     start_date = graphene.Date(required=True)
     end_date = graphene.Date(required=True)
     status = graphene.Field(PaymentCycleEnum, required=True)
