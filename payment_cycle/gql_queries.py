@@ -14,6 +14,7 @@ class PaymentCycleGQLType(DjangoObjectType):
         filter_fields = {
             "id": ["exact"],
             "code": ["exact", "istartswith", "icontains", "iexact"],
+            "name": ["exact", "istartswith", "icontains", "iexact"],
             "start_date": ["exact", "lt", "lte", "gt", "gte"],
             "end_date": ["exact", "lt", "lte", "gt", "gte"],
             "status": ["exact", "istartswith", "icontains", "iexact"],

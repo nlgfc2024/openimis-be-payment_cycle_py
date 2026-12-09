@@ -13,7 +13,11 @@ from payment_cycle.apps import PaymentCycleConfig
 from payment_cycle.gql_mutations import CreatePaymentCycleMutation, UpdatePaymentCycleMutation
 from payment_cycle.gql_queries import PaymentCycleGQLType
 from payment_cycle.models import PaymentCycle
-from payment_cycle.validations import validate_payment_cycle_unique_code, validate_payment_cycle_whitespace_code
+from payment_cycle.validations import (
+    validate_payment_cycle_unique_code,
+    validate_payment_cycle_unique_name,
+    validate_payment_cycle_whitespace_code,
+)
 
 
 class Query(graphene.ObjectType):
@@ -31,6 +35,20 @@ class Query(graphene.ObjectType):
         code=graphene.String(required=True),
         description="Checks that the specified Benefit Plan code is valid"
     )
+    payment_cycle_name_validity = graphene.Field(
+        ValidationMessageGQLType,
+        name=graphene.String(required=True),
+        uuid=graphene.String(required=False),
+        description="Checks that no other active payment cycle uses the specified name"
+    )
+
+    def resolve_payment_cycle_name_validity(self, info, **kwargs):
+        if not info.context.user.has_perms(PaymentCycleConfig.gql_query_payment_cycle_perms):
+            raise PermissionDenied(_("unauthorized"))
+        errors = validate_payment_cycle_unique_name(kwargs['name'], kwargs.get('uuid'))
+        if errors:
+            return ValidationMessageGQLType(False, error_message=errors[0]['message'])
+        return ValidationMessageGQLType(True)
 
     def resolve_payment_cycle_code_validity(self, info, **kwargs):
         if not info.context.user.has_perms(PaymentCycleConfig.gql_query_payment_cycle_perms):
@@ -50,6 +68,10 @@ class Query(graphene.ObjectType):
         if client_mutation_id:
             wait_for_mutation(client_mutation_id)
             filters.append(Q(mutations__mutation__client_mutation_id=client_mutation_id))
+
+        search = kwargs.get("search")
+        if search:
+            filters.append(Q(name__icontains=search) | Q(code__icontains=search))
 
         Query._check_permissions(info.context.user, PaymentCycleConfig.gql_query_payment_cycle_perms)
         query = PaymentCycle.objects.filter(*filters)
