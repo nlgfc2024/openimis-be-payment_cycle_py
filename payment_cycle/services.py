@@ -21,10 +21,18 @@ class PaymentCycleService(BaseService, UpdateCheckerLogicServiceMixin, CreateChe
     def create(self, obj_data):
         if not obj_data.get('code'):
             obj_data = {**obj_data, 'code': generate_unique_year_code(self.OBJECT_TYPE, {"is_deleted": False})}
+        # API callers that predate cycle names still get a readable, unique label.
+        obj_data = {**obj_data, 'name': (obj_data.get('name') or '').strip() or obj_data['code']}
         return super().create(obj_data)
 
     @register_service_signal('payment_cycle_service.update')
     def update(self, obj_data):
+        if 'name' in obj_data:
+            name = (obj_data['name'] or '').strip()
+            # A blank name keeps the stored one instead of clearing the label.
+            obj_data = {key: value for key, value in obj_data.items() if key != 'name'}
+            if name:
+                obj_data['name'] = name
         return super().update(obj_data)
 
     @register_service_signal('payment_cycle_service.delete')

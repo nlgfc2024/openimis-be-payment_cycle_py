@@ -14,13 +14,16 @@ class PaymentCycle(HistoryModel):
         SUSPENDED = 'SUSPENDED', _('SUSPENDED')
 
     code = models.CharField(max_length=255, blank=False, null=False)
+    # Human-readable label shown in pickers and tasks; unique among active cycles
+    # (enforced by PaymentCycleValidation). Defaults to the code when not given.
+    name = models.CharField(max_length=255, blank=True, null=True)
     start_date = DateField(blank=False, null=False)
     end_date = DateField(blank=False, null=False)
     status = models.CharField(max_length=255, choices=PaymentCycleStatus.choices, default=PaymentCycleStatus.PENDING)
     type = models.ForeignKey(ContentType, on_delete=models.DO_NOTHING, blank=True, null=True, unique=False)
 
     def __str__(self):
-        return f'Payment Cycle {self.code}: from {self.start_date} to {self.end_date}'
+        return f'Payment Cycle {self.name or self.code}: from {self.start_date} to {self.end_date}'
 
 
 class PaymentCycleMutation(UUIDModel, ObjectMutation):
