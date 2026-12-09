@@ -6,9 +6,19 @@ It is dedicated to be deployed as a module of [openimis-be_py](https://github.co
 * payment_cycle_paymentcycle, payment_cycle_historicalpaymentcycle > Individual
 
 ## GraphQl Queries
-* paymentCycle
+* paymentCycle (`search` matches name or code)
+* paymentCycleCodeValidity
+* paymentCycleNameValidity - checks that no other active cycle uses a name (pass `uuid` when editing)
+
+## Payment cycle rules
+* `name` is the label users see in pickers and tasks. It is trimmed and unique among active
+  cycles, case-insensitive. When a cycle is created without a name, the generated code is used.
+* `end_date` must be on or after `start_date`.
+* A payroll's dates are taken from its cycle, and the cycle must fall within the payment plan's
+  validity (enforced by the payroll module).
 
 ## GraphQL Mutations - each mutation emits default signals and return standard error lists (cfr. openimis-be-core_py)
+* createPaymentCycle, updatePaymentCycle
 * processBenefitPlanPaymentCycle
 
 ## Services
