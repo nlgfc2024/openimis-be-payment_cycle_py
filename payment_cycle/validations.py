@@ -1,3 +1,5 @@
+import datetime
+
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
@@ -15,6 +17,7 @@ class PaymentCycleValidation(BaseModelValidation,
     @classmethod
     def validate_create(cls, user, **data):
         cls.validate_unique_code_name(data.get('code', None))
+        cls.validate_date_range(data.get('start_date'), data.get('end_date'))
 
     @classmethod
     def validate_update(cls, user, **data):
@@ -24,6 +27,26 @@ class PaymentCycleValidation(BaseModelValidation,
 
         if code:
             cls.validate_unique_code_name(code, id_)
+
+        current = PaymentCycle.objects.filter(id=id_).first()
+        cls.validate_date_range(
+            data.get('start_date') or getattr(current, 'start_date', None),
+            data.get('end_date') or getattr(current, 'end_date', None),
+        )
+
+    @classmethod
+    def validate_date_range(cls, start_date, end_date):
+        start_date, end_date = _to_date(start_date), _to_date(end_date)
+        if start_date and end_date and end_date < start_date:
+            raise ValidationError(_("payment_cycle.validation.payment_cycle.end_date_before_start_date"))
+
+
+def _to_date(value):
+    if isinstance(value, str):
+        return datetime.date.fromisoformat(value[:10])
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    return value
 
 
 def validate_payment_cycle_unique_code(code, uuid=None):

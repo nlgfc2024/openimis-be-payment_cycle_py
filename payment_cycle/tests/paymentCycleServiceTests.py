@@ -44,3 +44,22 @@ class PaymentCycleServiceTests(TestCase):
         query = self.query_all.filter(uuid=uuid)
         self.assertEqual(query.count(), 1)
         self.assertEqual(query.first().status, update_payload.get('status'))
+
+    def test_create_rejects_end_date_before_start_date(self):
+        payload = {**service_add_payload, 'code': 'ENDBEFORE', 'start_date': '2021-06-01', 'end_date': '2021-05-31'}
+        result = self.service.create(payload)
+        self.assertFalse(result.get('success', True))
+        self.assertFalse(self.query_all.filter(code='ENDBEFORE').exists())
+
+    def test_create_accepts_single_day_cycle(self):
+        payload = {**service_add_payload, 'code': 'ONEDAY', 'start_date': '2021-06-01', 'end_date': '2021-06-01'}
+        result = self.service.create(payload)
+        self.assertTrue(result.get('success', False), result.get('detail', "No details provided"))
+
+    def test_update_rejects_end_date_before_start_date(self):
+        result = self.service.create({**service_add_payload, 'code': 'UPDDATES'})
+        self.assertTrue(result.get('success', False), result.get('detail', "No details provided"))
+        uuid = result['data']['uuid']
+        result = self.service.update({**service_update_payload, 'id': uuid, 'code': 'UPDDATES', 'end_date': '2021-04-30'})
+        self.assertFalse(result.get('success', True))
+        self.assertEqual(str(self.query_all.get(uuid=uuid).end_date), '2021-06-01')
